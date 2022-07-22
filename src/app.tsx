@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { Exp } from './components/exp/exp';
 import { Farm } from './components/farm/farm';
+import { Monthly } from './monthly/main';
 
 export function App() {
   useEffect(() => {
@@ -17,6 +18,7 @@ function Content() {
   return (
     <Routes>
       <Route path="exp" element={<Exp />} />
+      <Route path="monthly" element={<Monthly />} />
       <Route index element={<Farm />} />
     </Routes>
   );
