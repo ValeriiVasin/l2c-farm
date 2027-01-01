@@ -9,6 +9,40 @@ describe('exping', () => {
     cy.get(selectors.expingContainer).should('contain', 'Калькулятор Опыта');
   });
 
+  it('clears each section independently and the whole calculator', () => {
+    cy.get(selectors.levelFromInput).type('0');
+    cy.get(selectors.levelToInput).type('80');
+    cy.get(selectors.expSpeedInput).type('38kkk');
+    cy.get(selectors.expTimeInput).type('1h');
+    cy.get(selectors.expSpeedResult).should('exist');
+
+    cy.get('[data-testid="clear-speed-button"]').click();
+    cy.get(selectors.expSpeedInput).should('have.value', '');
+    cy.get(selectors.expTimeInput).should('have.value', '');
+    cy.get(selectors.expLevelResult).should('exist');
+    cy.get(selectors.expSpeedResult).should('not.exist');
+
+    cy.get(selectors.expSpeedInput).type('38kkk');
+    cy.get(selectors.expTimeInput).type('1h');
+    cy.get('[data-testid="clear-levels-button"]').click();
+    cy.get(selectors.levelFromInput).should('have.value', '').and('have.focus');
+    cy.get(selectors.levelToInput).should('have.value', '');
+    cy.get(selectors.expSpeedInput).should('have.value', '38kkk');
+    cy.get(selectors.expTimeInput).should('have.value', '1h');
+    cy.get(selectors.expLevelResult).should('not.exist');
+    cy.get(selectors.expSpeedResult).should('not.exist');
+
+    cy.get(selectors.levelFromInput).type('0');
+    cy.get(selectors.levelToInput).type('80');
+    cy.get(selectors.clearButton).click();
+    cy.get(selectors.levelFromInput).should('have.value', '').and('have.focus');
+    cy.get(selectors.levelToInput).should('have.value', '');
+    cy.get(selectors.expSpeedInput).should('have.value', '');
+    cy.get(selectors.expTimeInput).should('have.value', '');
+    cy.get(selectors.expLevelResult).should('not.exist');
+    cy.get(selectors.expSpeedResult).should('not.exist');
+  });
+
   describe('exping results', () => {
     it('result is not available when no data filled', () => {
       cy.get(selectors.expLevelResult).should('not.exist');
