@@ -7,11 +7,13 @@ import Input from '@awsui/components-react/input';
 import SpaceBetween from '@awsui/components-react/space-between';
 import { useState } from 'react';
 import { z } from 'zod';
+import { levelToPoints } from './helpers/level-to-points';
 
 export function Monthly() {
   const [value, setValue] = useState('');
   const parsedValue = Number(value);
   const isValidValue = z.number().gte(0).lte(20).safeParse(parsedValue).success;
+  const errorText = isValidValue ? '' : 'Неверное значение';
 
   return (
     <Container
@@ -23,7 +25,7 @@ export function Monthly() {
     >
       <ColumnLayout columns={2} variant="text-grid">
         <SpaceBetween direction="vertical" size="s">
-          <FormField label="Уровень задания" constraintText="от 0 до 20">
+          <FormField label="Уровень задания" constraintText="от 0 до 20" errorText={errorText}>
             <Input data-testid="level" value={value} onChange={(event) => setValue(event.detail.value)} />
           </FormField>
         </SpaceBetween>
@@ -32,7 +34,7 @@ export function Monthly() {
             <Box>
               <Box variant="awsui-key-label">Очки опыта</Box>
               <Box variant="awsui-value-large" data-testid="points">
-                123
+                {levelToPoints(parsedValue)}
               </Box>
             </Box>
           )}
