@@ -41,18 +41,30 @@ export function Exp() {
   const formattedExp = formatNumber(exp);
 
   const parsedExp = parseNumber(expText);
-  const isParsedExpValid = z.number().positive().safeParse(parsedExp).success;
+  const isParsedExpValid = z.number().finite().positive().safeParse(parsedExp).success;
 
   const parsedTime = parseTime(timeText);
-  const isParsedTimeValid = z.number().positive().safeParse(parsedTime).success;
+  const isParsedTimeValid = z.number().finite().positive().safeParse(parsedTime).success;
 
   const isExpSpeedValid = isParsedExpValid && isParsedTimeValid;
   const formattedDuration = isExpSpeedValid
     ? durationToString(exp / BigInt(Math.max(1, Math.round(parsedExp / parsedTime))))
     : '';
 
+  const clearLevels = () => {
+    setLevelFromText('');
+    setLevelToText('');
+    levelFromInputRef.current?.focus();
+  };
+
+  const clearSpeed = () => {
+    setTimeText('');
+    setExpText('');
+  };
+
   const onClearButtonClick = () => {
-    // TBD
+    clearLevels();
+    clearSpeed();
   };
 
   return (
@@ -75,7 +87,14 @@ export function Exp() {
         <SpaceBetween direction="vertical" size="l">
           <Form
             header={
-              <Header variant="h3" actions={<Button>Очистить</Button>}>
+              <Header
+                variant="h3"
+                actions={
+                  <Button data-testid="clear-levels-button" onClick={clearLevels}>
+                    Очистить
+                  </Button>
+                }
+              >
                 Уровень
               </Header>
             }
@@ -108,7 +127,14 @@ export function Exp() {
 
           <Form
             header={
-              <Header variant="h3" actions={<Button>Очистить</Button>}>
+              <Header
+                variant="h3"
+                actions={
+                  <Button data-testid="clear-speed-button" onClick={clearSpeed}>
+                    Очистить
+                  </Button>
+                }
+              >
                 Скорость прокачки
               </Header>
             }

@@ -11,9 +11,11 @@ import { levelToPoints } from './helpers/level-to-points';
 
 export function Monthly() {
   const [value, setValue] = useState('');
-  const parsedValue = Number(value);
-  const isValidValue = z.number().gte(0).lte(20).safeParse(parsedValue).success;
-  const errorText = isValidValue ? '' : 'Неверное значение';
+  const trimmedValue = value.trim();
+  const parsedValue = Number(trimmedValue.replace(',', '.'));
+  const isValidValue =
+    /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(trimmedValue) && z.number().gte(0).lte(20).safeParse(parsedValue).success;
+  const errorText = trimmedValue && !isValidValue ? 'Неверное значение' : '';
 
   return (
     <Container
@@ -26,7 +28,12 @@ export function Monthly() {
       <ColumnLayout columns={2} variant="text-grid">
         <SpaceBetween direction="vertical" size="s">
           <FormField label="Уровень задания" constraintText="от 0 до 20" errorText={errorText}>
-            <Input data-testid="level" value={value} onChange={(event) => setValue(event.detail.value)} />
+            <Input
+              data-testid="level"
+              inputMode="decimal"
+              value={value}
+              onChange={(event) => setValue(event.detail.value)}
+            />
           </FormField>
         </SpaceBetween>
         <SpaceBetween size="l">
