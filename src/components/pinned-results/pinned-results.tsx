@@ -2,8 +2,6 @@ import { Bookmark, Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { calculateSession } from '../../calculations/session';
-import { defaultCharacterName } from '../../constants/default-character-name';
-import { defaultComment } from '../../constants/default-comment';
 import type { PinnedResult } from '../../hooks/use-pinned-results';
 import { EditableField } from '../editable-field/editable-field';
 import { Button } from '../ui/button';
@@ -13,7 +11,6 @@ interface PinnedResultsProps {
   items: PinnedResult[];
   storageFailed: boolean;
   sessionUrl: (item: PinnedResult) => string;
-  onApply: () => void;
   onChange: (timestamp: number, field: 'character' | 'comment', value: string) => void;
   onRemove: (timestamp: number) => void;
   onClear: () => void;
@@ -28,7 +25,6 @@ export function PinnedResults({
   items,
   storageFailed,
   sessionUrl,
-  onApply,
   onChange,
   onRemove,
   onClear,
@@ -100,8 +96,7 @@ export function PinnedResults({
                     field="character"
                     timestamp={item.timestamp}
                     value={item.character}
-                    defaultDisplayValue={defaultCharacterName}
-                    onChange={(timestamp, value) => onChange(timestamp, 'character', value)}
+                    onSave={(value) => onChange(item.timestamp, 'character', value)}
                   />
                 </td>
                 <td data-label="Опыт / сутки" className="history-metric font-semibold tabular-nums text-xp">
@@ -115,8 +110,7 @@ export function PinnedResults({
                     field="comment"
                     timestamp={item.timestamp}
                     value={item.comment}
-                    defaultDisplayValue={defaultComment}
-                    onChange={(timestamp, value) => onChange(timestamp, 'comment', value)}
+                    onSave={(value) => onChange(item.timestamp, 'comment', value)}
                   />
                 </td>
                 <td className="history-actions">
@@ -125,17 +119,7 @@ export function PinnedResults({
                       data-testid={`results-link-${item.timestamp}`}
                       aria-label={`Применить сессию от ${formatDate(item.timestamp)}`}
                       to={sessionUrl(item)}
-                      onClick={(event) => {
-                        if (
-                          event.button === 0 &&
-                          !event.metaKey &&
-                          !event.ctrlKey &&
-                          !event.shiftKey &&
-                          !event.altKey
-                        ) {
-                          onApply();
-                        }
-                      }}
+                      replace={false}
                       className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-input px-2 text-xs font-medium text-xp hover:bg-accent lg:h-8"
                     >
                       Применить

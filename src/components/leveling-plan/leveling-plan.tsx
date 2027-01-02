@@ -1,13 +1,15 @@
 import { ArrowDown, ArrowUpLeft, Clock3, Gauge, Target } from 'lucide-react';
 import { useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { calculateLeveling, type LevelingGoal } from '../../calculations/leveling';
 import type { SessionCalculation } from '../../calculations/session';
-import { maxLevel } from '../../constants/max-level';
+import { maxLevel } from '../../helpers/get-exp';
 import { formatNumber } from '../../helpers/format-number';
 import { timeToString } from '../../helpers/time-to-string';
+import { cn } from '../../lib/utils';
 import { CalculatorSection } from '../calculator-section';
 import { LevelField } from '../level-field';
-import { Button } from '../ui/button';
+import { Button, buttonVariants } from '../ui/button';
 
 const fiveYearsInMinutes = 5 * 60 * 24 * 365;
 const durationToString = (minutes: bigint): string =>
@@ -21,10 +23,10 @@ interface LevelingPlanProps {
   onClear: () => void;
   expanded: boolean;
   onToggle: () => void;
-  onShowFarm: () => void;
+  farmUrl: string;
 }
 
-export function LevelingPlan({ from, to, pace, onChange, onClear, expanded, onToggle, onShowFarm }: LevelingPlanProps) {
+export function LevelingPlan({ from, to, pace, onChange, onClear, expanded, onToggle, farmUrl }: LevelingPlanProps) {
   const fromRef = useRef<HTMLInputElement>(null);
   const { currentLevel, targetLevel, validFrom, validTo, validGoal, exp, validPace, minutes } = calculateLeveling(
     { from, to },
@@ -113,17 +115,16 @@ export function LevelingPlan({ from, to, pace, onChange, onClear, expanded, onTo
         >
           Макс. {maxLevel}
         </Button>
-        <Button
+        <Link
           data-testid="show-farm-pace"
-          variant="ghost"
-          size="sm"
-          className="ml-auto h-11 gap-1 px-1.5 text-xs lg:h-7"
-          onClick={onShowFarm}
+          to={farmUrl}
+          replace={false}
+          className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ml-auto h-11 gap-1 px-1.5 text-xs lg:h-7')}
         >
           <Gauge className="size-3.5" /> {validPace ? `Фарм: ${pace.hourly}/ч` : 'Указать темп'}{' '}
           <ArrowDown className="size-3.5 lg:hidden" />
           <ArrowUpLeft className="hidden size-3.5 lg:block" />
-        </Button>
+        </Link>
       </div>
       <div
         className={`grid overflow-hidden rounded-lg border border-border ${validGoal && validPace ? 'grid-cols-2' : 'grid-cols-1'}`}

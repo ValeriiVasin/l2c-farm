@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import logo from './assets/logo.webp';
 import { CalculatorWorkspace } from './components/calculator-workspace/calculator-workspace';
 import { Button } from './components/ui/button';
@@ -16,7 +16,7 @@ function savedTheme(): 'dark' | 'light' | null {
   }
 }
 
-function Header() {
+function Header({ homeUrl }: { homeUrl: string }) {
   const [override, setOverride] = useState(savedTheme);
   const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
   const dark = override ? override === 'dark' : systemDark;
@@ -47,8 +47,9 @@ function Header() {
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-card/96 backdrop-blur-md">
       <div className="mx-auto flex max-w-[1080px] items-center justify-between gap-3 px-3 py-2 sm:px-5">
-        <a
-          href="#calculator"
+        <Link
+          to={homeUrl}
+          replace={false}
           className="flex min-h-11 shrink-0 items-center gap-2.5 lg:min-h-10"
           aria-label="L2 Farm, главная"
         >
@@ -56,7 +57,7 @@ function Header() {
           <span className="whitespace-nowrap text-lg font-bold tracking-tight">
             L2<span className="font-medium text-muted-foreground"> Farm</span>
           </span>
-        </a>
+        </Link>
         <Button
           variant="ghost"
           size="icon"
@@ -74,19 +75,12 @@ function Header() {
 
 export function App() {
   const location = useLocation();
-  useEffect(() => {
-    if (location.pathname !== '/') return;
-    const target = location.hash.slice(1);
-    if (['calculator', 'farm', 'leveling', 'history'].includes(target))
-      document.getElementById(target)?.scrollIntoView();
-  }, [location.hash, location.pathname]);
-
   if (location.pathname !== '/')
     return <Navigate to={{ pathname: '/', search: location.search, hash: location.hash }} replace />;
 
   return (
     <>
-      <Header />
+      <Header homeUrl={`/${location.search}#calculator`} />
       <CalculatorWorkspace />
     </>
   );

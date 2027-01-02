@@ -67,6 +67,11 @@ test('reopens and edits a session saved by the old site', async ({ page }) => {
   await expect(page.getByTestId('adena')).toHaveValue(legacySession.adena);
   await expect(page.getByTestId('exp-speed-result')).toHaveText('1h');
   await page.getByTestId(`edit-character-button-${legacyTimestamp}`).click();
+  await page.getByTestId(`edit-character-input-${legacyTimestamp}`).fill('Discard this draft');
+  await page.getByTestId(`edit-character-input-${legacyTimestamp}`).press('Escape');
+  await expect(page.getByTestId(`character-${legacyTimestamp}`)).toHaveText(legacySession.character);
+  await page.getByTestId(`edit-character-button-${legacyTimestamp}`).click();
+  await expect(page.getByTestId(`edit-character-input-${legacyTimestamp}`)).toHaveValue(legacySession.character);
   await page.getByTestId(`edit-character-input-${legacyTimestamp}`).fill('Updated char');
   await page.getByTestId(`edit-character-input-${legacyTimestamp}`).press('Enter');
   await page.reload();
@@ -173,6 +178,7 @@ test('restores calculator inputs from legacy links, browser history and copied s
   if (!href) throw new Error('Missing saved session link');
   const copied = await context.newPage();
   await copied.goto(new URL(href, initialUrl).href);
+  await expect(copied.getByTestId('exp')).toBeVisible();
   await expect(copied.getByTestId('exp')).toHaveValue(legacySession.exp);
   await expect(copied.getByTestId('level-to-input')).toHaveValue('92');
   await copied.close();
@@ -194,4 +200,56 @@ test('restores calculator inputs from legacy links, browser history and copied s
   await expect(page.getByTestId('exp')).toHaveValue('123kk');
   await expect(page.getByTestId('level-from-input')).toHaveValue('91.2493');
   expect(new URL(page.url()).searchParams.get('source')).toBe('legacy');
+});
+
+test('opens collapsed sections from saved links and remembers manual collapse', async ({ page, context }) => {
+  await page.goto('/');
+  await page.evaluate((record) => {
+    localStorage.setItem('pinnedResults', JSON.stringify([record]));
+    localStorage.setItem('l2c-farm-collapsed-sections', JSON.stringify({ farm: true, leveling: true }));
+  }, legacySession);
+  await page.reload();
+  await expect(page.getByTestId('exp')).toBeHidden();
+  await expect(page.getByTestId('level-from-input')).toBeHidden();
+  const link = page.getByTestId(`results-link-${legacyTimestamp}`);
+  const href = await link.getAttribute('href');
+  if (!href) throw new Error('Missing saved session link');
+  const target = new URL(href, page.url());
+  expect(target.hash).toBe('#farm');
+  expect([...target.searchParams.keys()].sort()).toEqual(['adena', 'exp', 'time']);
+
+  const copied = await context.newPage();
+  await copied.goto(target.href);
+  await expect(copied.getByTestId('exp')).toBeVisible();
+  await expect(copied.getByTestId('exp')).toHaveValue(legacySession.exp);
+  await expect(copied.getByTestId('level-from-input')).toBeHidden();
+  await copied.getByTestId('farm-toggle').click();
+  await expect(copied).toHaveURL(/time=1h$/);
+  await copied.reload();
+  await expect(copied.getByTestId('exp')).toBeHidden();
+  await copied.close();
+
+  await link.click();
+  await expect(page.getByTestId('exp')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('exp')).toHaveValue('');
+  await page.getByTestId('farm-toggle').click();
+  await expect(page.getByTestId('exp')).toBeHidden();
+  await page.goForward();
+  await expect(page.getByTestId('exp')).toBeVisible();
+  await expect(page.getByTestId('exp')).toHaveValue(legacySession.exp);
+
+  await page.getByTestId('leveling-toggle').click();
+  await page.getByTestId('level-from-input').fill('0');
+  await page.getByTestId('level-to-input').fill('80');
+  await page.getByTestId('farm-toggle').click();
+  const goalLink = await link.getAttribute('href');
+  if (!goalLink) throw new Error('Missing saved session link for leveling');
+  expect(new URL(goalLink, page.url()).hash).toBe('#leveling');
+  await page.getByTestId('leveling-toggle').click();
+  const goalPage = await context.newPage();
+  await goalPage.goto(new URL(goalLink, page.url()).href);
+  await expect(goalPage.getByTestId('exp')).toBeVisible();
+  await expect(goalPage.getByTestId('exp-speed-result')).toHaveText('1h');
+  await goalPage.close();
 });

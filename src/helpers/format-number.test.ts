@@ -1,6 +1,5 @@
 import { describe, test } from 'vitest';
 import { formatNumber } from './format-number';
-import { toBigInt } from './to-bigint';
 
 describe('format exp', () => {
   test('full value before 1k', () => {
@@ -38,8 +37,8 @@ describe('format exp', () => {
     });
 
     test('converts bigint values properly', () => {
-      expect(formatNumber(toBigInt('8_773_017_235_217_830_000'))).toBe('8.77kkkkkk');
-      expect(formatNumber(toBigInt('8_775_017_235_217_830_000'))).toBe('8.78kkkkkk');
+      expect(formatNumber(8_773_017_235_217_830_000n)).toBe('8.77kkkkkk');
+      expect(formatNumber(8_775_017_235_217_830_000n)).toBe('8.78kkkkkk');
     });
   });
 });
