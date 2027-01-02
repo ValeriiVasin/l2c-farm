@@ -1,36 +1,49 @@
-import Input from '@awsui/components-react/input';
-import SpaceBetween from '@awsui/components-react/space-between';
-import { useState } from 'react';
+import { Check, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 
 interface EditFieldInlineProps {
   initialValue?: string;
   testId: string;
+  label: string;
   onChange: (value: string) => void;
   onCancel: () => void;
 }
 
-export function EditFieldInline({ initialValue = '', testId, onChange, onCancel }: EditFieldInlineProps) {
+export function EditFieldInline({ initialValue = '', testId, label, onChange, onCancel }: EditFieldInlineProps) {
   const [value, setValue] = useState(initialValue);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => inputRef.current?.focus(), []);
 
   return (
-    <SpaceBetween size="s" direction="horizontal">
+    <form
+      className="flex min-w-0 items-center gap-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onChange(value);
+      }}
+    >
       <Input
-        autoFocus
+        ref={inputRef}
+        aria-label={label}
         data-testid={testId}
+        className="h-11 min-w-0 flex-1 px-2 text-base lg:h-9 lg:min-w-20 lg:text-sm"
         value={value}
-        onChange={(event) => setValue(event.detail.value)}
+        onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
-          if (event.detail.key === 'Enter') {
-            onChange(value);
-            return;
-          }
-
-          if (event.detail.key === 'Escape') {
+          if (event.key === 'Escape') {
+            event.preventDefault();
             onCancel();
-            return;
           }
         }}
       />
-    </SpaceBetween>
+      <Button type="submit" variant="ghost" size="icon" className="size-11 text-xp lg:size-9" aria-label="Сохранить">
+        <Check />
+      </Button>
+      <Button variant="ghost" size="icon" className="size-11 lg:size-9" aria-label="Отменить" onClick={onCancel}>
+        <X />
+      </Button>
+    </form>
   );
 }

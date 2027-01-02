@@ -7,9 +7,4 @@ export interface PinnedResult {
   comment?: string;
 }
 
-export interface PinnedUiItem extends PinnedResult {
-  dailyAdena: string;
-  dailyExp: string;
-}
-
 export type ValueVariant = 'daily' | 'hourly';

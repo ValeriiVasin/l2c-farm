@@ -1,4 +1,4 @@
-import { describe, test } from '@jest/globals';
+import { describe, test } from 'vitest';
 import type { ConvertValuesInput, ConvertValuesOutput } from './convert-values';
 import { convertValues } from './convert-values';
 

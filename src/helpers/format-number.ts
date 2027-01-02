@@ -1,4 +1,5 @@
 export function formatNumber(initialValue: number | bigint): string {
+  if (typeof initialValue === 'number' && !Number.isFinite(initialValue)) return '-';
   let { power, value } = bigIntAdjustments(initialValue);
 
   const base = 1_000;

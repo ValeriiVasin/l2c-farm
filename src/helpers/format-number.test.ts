@@ -1,4 +1,4 @@
-import { describe, test } from '@jest/globals';
+import { describe, test } from 'vitest';
 import { formatNumber } from './format-number';
 import { toBigInt } from './to-bigint';
 

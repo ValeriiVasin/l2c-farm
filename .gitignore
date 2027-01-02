@@ -23,4 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-cypress/screenshots
+test-results/
+playwright-report/

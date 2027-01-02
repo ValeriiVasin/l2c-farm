@@ -1,4 +1,4 @@
-import { describe, test } from '@jest/globals';
+import { describe, test } from 'vitest';
 import { timeToString } from './time-to-string';
 
 describe('time to string', () => {
