@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import type { PinnedResult } from './types';
+import type { SessionInput } from '../calculations/session';
+
+export interface PinnedResult extends SessionInput {
+  timestamp: number;
+  character?: string;
+  comment?: string;
+}
 
 // Keep the original key and persisted shape so records from the previous UI remain usable.
-export const pinnedResultsLocalStorageKey = 'pinnedResults';
+const pinnedResultsLocalStorageKey = 'pinnedResults';
 
 function readPinnedResults(): PinnedResult[] {
   try {
@@ -46,7 +52,7 @@ export function usePinnedResults() {
     }
   };
 
-  const pin = (session: Omit<PinnedResult, 'timestamp' | 'character' | 'comment'>) => {
+  const pin = (session: SessionInput) => {
     let timestamp = Date.now();
     while (items.some((item) => item.timestamp === timestamp)) timestamp += 1;
     return save([{ ...session, timestamp, character: items[0]?.character }, ...items]);

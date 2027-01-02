@@ -1,11 +1,9 @@
 import { ArrowDown, ArrowUpLeft, Clock3, Gauge, Target } from 'lucide-react';
 import { useMemo, useRef } from 'react';
+import { calculateLeveling, type LevelingGoal } from '../../calculations/leveling';
+import type { SessionCalculation } from '../../calculations/session';
 import { maxLevel } from '../../constants/max-level';
-import type { ConvertValuesInput } from '../../helpers/convert-values';
 import { formatNumber } from '../../helpers/format-number';
-import { getExp } from '../../helpers/get-exp';
-import { parseNumber } from '../../helpers/parse-number';
-import { parseTime } from '../../helpers/parse-time';
 import { timeToString } from '../../helpers/time-to-string';
 import { CalculatorSection } from '../calculator-section';
 import { LevelField } from '../level-field';
@@ -15,36 +13,23 @@ const fiveYearsInMinutes = 5 * 60 * 24 * 365;
 const durationToString = (minutes: bigint): string =>
   minutes > fiveYearsInMinutes ? 'более 5 лет' : timeToString(Number(minutes));
 
-function parseLevel(value: string) {
-  const text = value.trim();
-  return /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : Number.NaN;
-}
-
-interface ExpProps {
+interface LevelingPlanProps {
   from: string;
   to: string;
-  session: ConvertValuesInput;
-  onChange: (goal: { from?: string; to?: string }) => void;
+  pace: SessionCalculation['exp'];
+  onChange: (goal: Partial<LevelingGoal>) => void;
   onClear: () => void;
   expanded: boolean;
   onToggle: () => void;
   onShowFarm: () => void;
 }
 
-export function Exp({ from, to, session, onChange, onClear, expanded, onToggle, onShowFarm }: ExpProps) {
+export function LevelingPlan({ from, to, pace, onChange, onClear, expanded, onToggle, onShowFarm }: LevelingPlanProps) {
   const fromRef = useRef<HTMLInputElement>(null);
-  const currentLevel = parseLevel(from);
-  const targetLevel = parseLevel(to);
-  const validFrom = (currentLevel === 0 || currentLevel >= 1) && currentLevel < maxLevel;
-  const validTo = targetLevel >= 1 && targetLevel <= maxLevel;
-  const validGoal = validFrom && validTo && targetLevel > currentLevel;
-  const exp = validGoal ? getExp({ from: currentLevel, to: targetLevel }) : 0n;
-
-  const parsedExp = parseNumber(session.exp);
-  const parsedTime = parseTime(session.time);
-  const validPace = Number.isFinite(parsedExp) && parsedExp > 0 && Number.isFinite(parsedTime) && parsedTime > 0;
-  const hourlyPace = validPace ? formatNumber((parsedExp / parsedTime) * 60) : '';
-  const minutes = validGoal && validPace ? exp / BigInt(Math.max(1, Math.round(parsedExp / parsedTime))) : null;
+  const { currentLevel, targetLevel, validFrom, validTo, validGoal, exp, validPace, minutes } = calculateLeveling(
+    { from, to },
+    pace.perMinute,
+  );
   const duration = minutes === null ? '' : durationToString(minutes);
   const estimatedAt = useMemo(() => {
     if (minutes === null || minutes > fiveYearsInMinutes) return null;
@@ -135,7 +120,7 @@ export function Exp({ from, to, session, onChange, onClear, expanded, onToggle, 
           className="ml-auto h-11 gap-1 px-1.5 text-xs lg:h-7"
           onClick={onShowFarm}
         >
-          <Gauge className="size-3.5" /> {validPace ? `Фарм: ${hourlyPace}/ч` : 'Указать темп'}{' '}
+          <Gauge className="size-3.5" /> {validPace ? `Фарм: ${pace.hourly}/ч` : 'Указать темп'}{' '}
           <ArrowDown className="size-3.5 lg:hidden" />
           <ArrowUpLeft className="hidden size-3.5 lg:block" />
         </Button>

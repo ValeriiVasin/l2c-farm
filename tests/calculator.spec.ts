@@ -159,3 +159,39 @@ test('remembers collapsed sections and allows leveling without farm data', async
   await expect(page.getByTestId('exp-level-result')).toBeVisible();
   await expect(page.getByTestId('exp-speed-result')).toHaveCount(0);
 });
+
+test('restores calculator inputs from legacy links, browser history and copied session links', async ({ page, context }) => {
+  await page.addInitScript((record) => localStorage.setItem('pinnedResults', JSON.stringify([record])), legacySession);
+  await page.goto('/exp?exp=10kk&time=80&from=91.2493&to=92&source=legacy#leveling');
+  await expect(page).toHaveURL(/\/\?exp=10kk&time=80&from=91\.2493&to=92&source=legacy#leveling$/);
+  await expect(page.getByTestId('exp')).toHaveValue('10kk');
+  await expect(page.getByTestId('level-from-input')).toHaveValue('91.2493');
+  const initialUrl = page.url();
+
+  const link = page.getByTestId(`results-link-${legacyTimestamp}`);
+  const href = await link.getAttribute('href');
+  if (!href) throw new Error('Missing saved session link');
+  const copied = await context.newPage();
+  await copied.goto(new URL(href, initialUrl).href);
+  await expect(copied.getByTestId('exp')).toHaveValue(legacySession.exp);
+  await expect(copied.getByTestId('level-to-input')).toHaveValue('92');
+  await copied.close();
+
+  await link.click();
+  await expect(page.getByTestId('exp')).toHaveValue(legacySession.exp);
+  await page.getByTestId('exp').fill('');
+  await page.getByTestId('exp').pressSequentially('123kk');
+  await expect(page.getByTestId('exp')).toHaveValue('123kk');
+  await expect(page).toHaveURL(/exp=123kk/);
+  await page.goBack();
+  await expect(page).toHaveURL(initialUrl);
+  await expect(page.getByTestId('exp')).toHaveValue('10kk');
+  await expect(page.getByTestId('time')).toHaveValue('80');
+  await page.goForward();
+  await expect(page.getByTestId('exp')).toHaveValue('123kk');
+  await expect(page.getByTestId('time')).toHaveValue(legacySession.time);
+  await page.reload();
+  await expect(page.getByTestId('exp')).toHaveValue('123kk');
+  await expect(page.getByTestId('level-from-input')).toHaveValue('91.2493');
+  expect(new URL(page.url()).searchParams.get('source')).toBe('legacy');
+});

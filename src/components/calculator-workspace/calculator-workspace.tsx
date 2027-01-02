@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { searchParamsConfig } from '../../constants/search-params-config';
-import { convertValues } from '../../helpers/convert-values';
-import { useAppSearchParams } from '../../hooks/use-app-search-params/use-app-search-params';
+import { calculateSession } from '../../calculations/session';
+import { useCalculatorParams } from '../../hooks/use-calculator-params';
+import { usePinnedResults } from '../../hooks/use-pinned-results';
 import { cn } from '../../lib/utils';
-import { usePinnedResults } from '../../state';
-import { Calculator } from '../calculator/calculator';
-import { Exp } from '../exp/exp';
+import { FarmSession } from '../farm-session/farm-session';
+import { LevelingPlan } from '../leveling-plan/leveling-plan';
 import { PinnedResults } from '../pinned-results/pinned-results';
 import { Card } from '../ui/card';
 
@@ -21,11 +20,11 @@ function readCollapsedSections(): Record<Section, boolean> {
   }
 }
 
-export function Farm() {
-  const { searchParams, setSearchParams, url } = useAppSearchParams(searchParamsConfig);
-  const { exp, adena, time, from, to } = searchParams;
+export function CalculatorWorkspace() {
+  const { inputs, update, sessionUrl } = useCalculatorParams();
+  const { exp, adena, time, from, to } = inputs;
   const session = { exp, adena, time };
-  const values = convertValues(session);
+  const values = calculateSession(session);
   const history = usePinnedResults();
   const [collapsed, setCollapsed] = useState(readCollapsedSections);
   const oneCollapsed = collapsed.farm !== collapsed.leveling;
@@ -59,23 +58,23 @@ export function Farm() {
           <h1 className="text-lg font-semibold tracking-tight sm:text-xl">Фарм и прокачка</h1>
         </div>
         <div className={cn('grid', desktopColumns)}>
-          <Exp
+          <LevelingPlan
             from={from}
             to={to}
             expanded={!collapsed.leveling}
             onToggle={() => setSectionCollapsed('leveling', !collapsed.leveling)}
             onShowFarm={() => showFarm()}
-            session={session}
-            onChange={setSearchParams}
-            onClear={() => setSearchParams({ from: '', to: '' })}
+            pace={values.exp}
+            onChange={update}
+            onClear={() => update({ from: '', to: '' })}
           />
-          <Calculator
+          <FarmSession
             session={session}
             values={values}
             expanded={!collapsed.farm}
             onToggle={() => setSectionCollapsed('farm', !collapsed.farm)}
-            onChange={setSearchParams}
-            onClear={() => setSearchParams({ exp: '', adena: '', time: '' })}
+            onChange={update}
+            onClear={() => update({ exp: '', adena: '', time: '' })}
             onPin={() => history.pin(session)}
           />
         </div>
@@ -88,7 +87,7 @@ export function Farm() {
           onChange={history.change}
           onRemove={history.remove}
           onClear={history.clear}
-          sessionUrl={(item) => `${url('/', { exp: item.exp, adena: item.adena, time: item.time })}#${historyTarget}`}
+          sessionUrl={(item) => sessionUrl({ exp: item.exp, adena: item.adena, time: item.time }, historyTarget)}
         />
       </div>
       <footer className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">

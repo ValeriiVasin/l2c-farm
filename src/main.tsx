@@ -9,7 +9,8 @@ if (!root) throw new Error('Missing application root');
 
 createRoot(root).render(
   <StrictMode>
-    <BrowserRouter>
+    {/* Calculator inputs are controlled by the URL and update synchronously while typing. */}
+    <BrowserRouter useTransitions={false}>
       <App />
     </BrowserRouter>
   </StrictMode>,

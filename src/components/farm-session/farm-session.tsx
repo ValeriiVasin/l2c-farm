@@ -1,17 +1,16 @@
 import { Check, Clock3, Coins, Gauge, Pin, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { ConvertValuesInput, ConvertValuesOutput } from '../../helpers/convert-values';
-import { parseTime } from '../../helpers/parse-time';
+import type { SessionCalculation, SessionInput } from '../../calculations/session';
 import { timeToString } from '../../helpers/time-to-string';
 import { AmountField } from '../amount-field';
 import { CalculatorField } from '../calculator-field';
 import { CalculatorSection } from '../calculator-section';
 import { Button } from '../ui/button';
 
-interface CalculatorProps {
-  session: ConvertValuesInput;
-  values: ConvertValuesOutput;
-  onChange: (updates: Partial<ConvertValuesInput>) => void;
+interface FarmSessionProps {
+  session: SessionInput;
+  values: SessionCalculation;
+  onChange: (updates: Partial<SessionInput>) => void;
   onClear: () => void;
   onPin: () => boolean;
   expanded: boolean;
@@ -24,7 +23,7 @@ const durationIncrements = [
   { label: '+1ч', minutes: 60 },
 ];
 
-export function Calculator({ session, values, onChange, onClear, onPin, expanded, onToggle }: CalculatorProps) {
+export function FarmSession({ session, values, onChange, onClear, onPin, expanded, onToggle }: FarmSessionProps) {
   const expRef = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<{ session: string; saved: boolean } | null>(null);
   const sessionKey = JSON.stringify(session);
@@ -35,11 +34,10 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
     const timeout = window.setTimeout(() => setFeedback(null), 2200);
     return () => window.clearTimeout(timeout);
   }, [feedback]);
-  const showResults = values.isTimeCorrect && (values.isExpCorrect || values.isAdenaCorrect);
+  const showResults = values.canSave;
 
   const addTime = (minutes: number) => {
-    const current = parseTime(session.time);
-    onChange({ time: timeToString((Number.isFinite(current) ? current : 0) + minutes) });
+    onChange({ time: timeToString((values.durationMinutes ?? 0) + minutes) });
   };
 
   return (
@@ -49,7 +47,7 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
       icon={<Gauge className="size-4 shrink-0 text-gold" aria-hidden="true" />}
       expanded={expanded}
       onToggle={onToggle}
-      summary={showResults && values.isExpCorrect ? `${values.hourlyExp} опыта / ч` : undefined}
+      summary={showResults && values.exp.valid ? `${values.exp.hourly} опыта / ч` : undefined}
       actions={
         <>
           <Button
@@ -99,7 +97,7 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
           placeholder="250kk"
           value={session.exp}
           onValueChange={(exp) => onChange({ exp })}
-          error={session.exp.trim() && !values.isExpCorrect ? 'Например, 250kk' : undefined}
+          error={session.exp.trim() && !values.exp.valid ? 'Например, 250kk' : undefined}
         />
         <AmountField
           kind="adena"
@@ -108,7 +106,7 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
           placeholder="15kk"
           value={session.adena}
           onValueChange={(adena) => onChange({ adena })}
-          error={session.adena.trim() && !values.isAdenaCorrect ? 'Например, 15kk' : undefined}
+          error={session.adena.trim() && !values.adena.valid ? 'Например, 15kk' : undefined}
         />
       </div>
       <CalculatorField
@@ -118,7 +116,7 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
         value={session.time}
         leading={<Clock3 className="ml-2.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
         onChange={(event) => onChange({ time: event.target.value })}
-        error={session.time.trim() && !values.isTimeCorrect ? 'Например, 80 или 1ч 20м' : undefined}
+        error={session.time.trim() && values.durationMinutes === null ? 'Например, 80 или 1ч 20м' : undefined}
         afterControl={
           <fieldset className="flex shrink-0 gap-1">
             <legend className="sr-only">Прибавить время</legend>
@@ -155,13 +153,13 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
             className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-xp"
             data-testid={showResults ? 'section-exp-hourly' : undefined}
           >
-            {showResults ? values.hourlyExp : '—'}
+            {showResults ? values.exp.hourly : '—'}
           </span>
           <span
             className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-xp"
             data-testid={showResults ? 'section-exp-daily' : undefined}
           >
-            {showResults ? values.dailyExp : '—'}
+            {showResults ? values.exp.daily : '—'}
           </span>
         </div>
         <div className="grid grid-cols-[minmax(4rem,0.65fr)_1fr_1fr] items-center gap-2 border-t border-border px-3 py-2">
@@ -172,13 +170,13 @@ export function Calculator({ session, values, onChange, onClear, onPin, expanded
             className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-gold"
             data-testid={showResults ? 'section-adena-hourly' : undefined}
           >
-            {showResults ? values.hourlyAdena : '—'}
+            {showResults ? values.adena.hourly : '—'}
           </span>
           <span
             className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-gold"
             data-testid={showResults ? 'section-adena-daily' : undefined}
           >
-            {showResults ? values.dailyAdena : '—'}
+            {showResults ? values.adena.daily : '—'}
           </span>
         </div>
       </div>

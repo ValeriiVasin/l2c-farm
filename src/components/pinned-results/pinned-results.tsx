@@ -1,10 +1,10 @@
 import { Bookmark, Trash2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { calculateSession } from '../../calculations/session';
 import { defaultCharacterName } from '../../constants/default-character-name';
 import { defaultComment } from '../../constants/default-comment';
-import { convertValues } from '../../helpers/convert-values';
-import type { PinnedResult } from '../../types';
+import type { PinnedResult } from '../../hooks/use-pinned-results';
 import { EditableField } from '../editable-field/editable-field';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
@@ -33,7 +33,7 @@ export function PinnedResults({
   onRemove,
   onClear,
 }: PinnedResultsProps) {
-  const rows = useMemo(() => items.map((item) => ({ ...item, ...convertValues(item) })), [items]);
+  const rows = useMemo(() => items.map((item) => ({ ...item, calculation: calculateSession(item) })), [items]);
 
   return (
     <Card id="history" aria-labelledby="history-heading" className="overflow-hidden">
@@ -105,10 +105,10 @@ export function PinnedResults({
                   />
                 </td>
                 <td data-label="Опыт / сутки" className="history-metric font-semibold tabular-nums text-xp">
-                  {item.dailyExp}
+                  {item.calculation.exp.daily}
                 </td>
                 <td data-label="Адена / сутки" className="history-metric font-semibold tabular-nums text-gold">
-                  {item.dailyAdena}
+                  {item.calculation.adena.daily}
                 </td>
                 <td className={item.comment ? 'history-meta history-comment' : 'history-meta'} data-label="Комментарий">
                   <EditableField
