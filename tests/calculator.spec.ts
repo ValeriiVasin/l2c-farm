@@ -55,6 +55,8 @@ test('reopens and edits a session saved by the old site', async ({ page }) => {
   await page.goto('/');
   await page.evaluate((record) => localStorage.setItem('pinnedResults', JSON.stringify([record])), legacySession);
   await page.reload();
+  await expect(page.locator('input')).toHaveCount(5);
+  await expect(page.locator('input:not([autocomplete="off"])')).toHaveCount(0);
   await expect(page.getByTestId(`character-${legacyTimestamp}`)).toHaveText(legacySession.character);
   await expect(page.getByTestId(`comment-${legacyTimestamp}`)).toHaveText(legacySession.comment);
   await page.getByTestId('level-from-input').fill('0');
@@ -66,7 +68,11 @@ test('reopens and edits a session saved by the old site', async ({ page }) => {
   await expect(page.getByTestId('exp')).toHaveValue(legacySession.exp);
   await expect(page.getByTestId('adena')).toHaveValue(legacySession.adena);
   await expect(page.getByTestId('exp-speed-result')).toHaveText('1h');
+  await page.getByTestId(`edit-comment-button-${legacyTimestamp}`).click();
+  await expect(page.getByTestId(`edit-comment-input-${legacyTimestamp}`)).toHaveAttribute('autocomplete', 'off');
+  await page.getByTestId(`edit-comment-input-${legacyTimestamp}`).press('Escape');
   await page.getByTestId(`edit-character-button-${legacyTimestamp}`).click();
+  await expect(page.getByTestId(`edit-character-input-${legacyTimestamp}`)).toHaveAttribute('autocomplete', 'off');
   await page.getByTestId(`edit-character-input-${legacyTimestamp}`).fill('Discard this draft');
   await page.getByTestId(`edit-character-input-${legacyTimestamp}`).press('Escape');
   await expect(page.getByTestId(`character-${legacyTimestamp}`)).toHaveText(legacySession.character);
