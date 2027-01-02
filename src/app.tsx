@@ -2,7 +2,7 @@ import { Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import logo from './assets/logo.webp';
-import { Farm } from './components/farm/farm';
+import { CalculatorWorkspace } from './components/calculator-workspace/calculator-workspace';
 import { Button } from './components/ui/button';
 
 const themeKey = 'l2c-farm-theme';
@@ -87,7 +87,7 @@ export function App() {
   return (
     <>
       <Header />
-      <Farm />
+      <CalculatorWorkspace />
     </>
   );
 }
