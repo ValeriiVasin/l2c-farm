@@ -1,4 +1,4 @@
-import { describe, test } from '@jest/globals';
+import { describe, test } from 'vitest';
 import { parseNumber } from './parse-number';
 
 describe('parsing string to number', () => {

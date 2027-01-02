@@ -1,4 +1,4 @@
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import type { Params } from '../types';
 import { searchParamsToParams } from './search-params-to-params';
 

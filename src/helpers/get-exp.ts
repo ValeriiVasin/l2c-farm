@@ -1,7 +1,8 @@
 import { maxLevel } from '../constants/max-level';
 import { toBigInt } from './to-bigint';
 
-// https://l2central.info/classic/Уровень_персонажа
+// Lineage II Legacy: https://l2central.info/classic/mechanics/exp/
+// Cumulative experience values, verified against all 100 rows on 2027-01-02.
 const levels = new Map<number, bigint>([
   [1, toBigInt(0)],
   [2, toBigInt(68)],

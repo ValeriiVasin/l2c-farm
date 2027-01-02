@@ -1,93 +1,67 @@
-import type { AtomEffect } from 'recoil';
-import { atom, selector } from 'recoil';
-import { convertValues } from './helpers/convert-values';
-import type { PinnedResult, PinnedUiItem } from './types';
+import { useEffect, useState } from 'react';
+import type { PinnedResult } from './types';
 
-const pinnedResultsLocalstorageKey = 'pinnedResults';
+// Keep the original key and persisted shape so records from the previous UI remain usable.
+export const pinnedResultsLocalStorageKey = 'pinnedResults';
 
-// https://recoiljs.org/docs/guides/atom-effects#local-storage-persistence
-const localStorageEffect =
-  <T>(key: string): AtomEffect<T> =>
-  ({ setSelf, onSet }) => {
-    const savedValue = localStorage.getItem(key);
+function readPinnedResults(): PinnedResult[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(pinnedResultsLocalStorageKey) ?? '[]');
+    if (!Array.isArray(value)) return [];
+    return value.filter(
+      (item): item is PinnedResult =>
+        item &&
+        typeof item.timestamp === 'number' &&
+        Number.isFinite(item.timestamp) &&
+        typeof item.exp === 'string' &&
+        typeof item.adena === 'string' &&
+        typeof item.time === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
 
-    if (savedValue != null) {
-      setSelf(JSON.parse(savedValue));
+export function usePinnedResults() {
+  const [items, setItems] = useState(readPinnedResults);
+  const [storageFailed, setStorageFailed] = useState(false);
+
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === pinnedResultsLocalStorageKey || event.key === null) setItems(readPinnedResults());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  const save = (next: PinnedResult[]) => {
+    setItems(next);
+    try {
+      localStorage.setItem(pinnedResultsLocalStorageKey, JSON.stringify(next));
+      setStorageFailed(false);
+      return true;
+    } catch {
+      setStorageFailed(true);
+      return false;
     }
-
-    onSet((newValue, _, isReset) => {
-      isReset ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(newValue));
-    });
   };
 
-export const pinnedResultsAtom = atom<PinnedResult[]>({
-  key: 'results',
-  default: [],
-  effects: [localStorageEffect<PinnedResult[]>(pinnedResultsLocalstorageKey)],
-});
+  const pin = (session: Omit<PinnedResult, 'timestamp' | 'character' | 'comment'>) => {
+    let timestamp = Date.now();
+    while (items.some((item) => item.timestamp === timestamp)) timestamp += 1;
+    return save([{ ...session, timestamp, character: items[0]?.character }, ...items]);
+  };
 
-export const pinnedResultsHandlersSelector = selector({
-  key: 'pinnedResultsHandlersSelector',
-  get: ({ get, getCallback }) => {
-    const pinnedResults = get(pinnedResultsAtom);
+  const change = (timestamp: number, field: 'character' | 'comment', value: string) => {
+    save(items.map((item) => (item.timestamp === timestamp ? { ...item, [field]: value || undefined } : item)));
+  };
 
-    const clearPinnedResults = getCallback(({ set }) => () => {
-      set(pinnedResultsAtom, []);
-    });
-
-    const removePinnedItem = getCallback(({ set }) => (timestamp: number) => {
-      set(
-        pinnedResultsAtom,
-        pinnedResults.filter((result) => result.timestamp !== timestamp),
-      );
-    });
-
-    const pinResult = getCallback(({ set }) => (item: PinnedResult) => {
-      const character = pinnedResults.length > 0 ? pinnedResults[0].character : void 0;
-      set(pinnedResultsAtom, [{ ...item, character }, ...pinnedResults]);
-    });
-
-    const changePinnedCharacterName = getCallback(({ set }) => (timestamp: number, name: string) => {
-      set(
-        pinnedResultsAtom,
-        pinnedResults.map((result) =>
-          result.timestamp === timestamp ? { ...result, character: name ? name : void 0 } : result,
-        ),
-      );
-    });
-
-    const changePinnedComment = getCallback(({ set }) => (timestamp: number, comment: string) => {
-      set(
-        pinnedResultsAtom,
-        pinnedResults.map((result) =>
-          result.timestamp === timestamp ? { ...result, comment: comment ? comment : void 0 } : result,
-        ),
-      );
-    });
-
-    return {
-      clearPinnedResults,
-      removePinnedItem,
-      pinResult,
-      changePinnedCharacterName,
-      changePinnedComment,
-    };
-  },
-});
-export const uiPinnedResultsSelector = selector<PinnedUiItem[]>({
-  key: 'uiPinnedResults',
-  get: ({ get }) =>
-    get(pinnedResultsAtom).map(({ time, adena, exp, timestamp, comment, character }) => {
-      const { dailyAdena, dailyExp } = convertValues({ time, adena, exp });
-      return {
-        adena,
-        exp,
-        time,
-        timestamp,
-        character,
-        comment,
-        dailyAdena,
-        dailyExp,
-      };
-    }),
-});
+  return {
+    items,
+    storageFailed,
+    pin,
+    change,
+    remove: (timestamp: number) => save(items.filter((item) => item.timestamp !== timestamp)),
+    clear: () => save([]),
+  };
+}

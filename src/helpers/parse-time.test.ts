@@ -1,10 +1,12 @@
-import { describe, test } from '@jest/globals';
+import { describe, test } from 'vitest';
 import { parseTime } from './parse-time';
 
 describe('parse time', () => {
   test('minutes', () => {
     expect(parseTime('20m')).toBe(20);
     expect(parseTime('20м')).toBe(20);
+    expect(parseTime('20')).toBe(20);
+    expect(parseTime(' 30 ')).toBe(30);
   });
 
   test('hours', () => {
@@ -56,8 +58,8 @@ describe('parse time', () => {
       expect(parseTime('world')).toBeNaN();
     });
 
-    test('number without identifier is not valid', () => {
-      expect(parseTime('20')).toBeNaN();
+    test('zero minutes is not valid', () => {
+      expect(parseTime('0')).toBeNaN();
     });
 
     test('few modifiers of same type', () => {

@@ -1,6 +1,11 @@
 export function parseTime(time: string): number {
   const value = cleanSpaces(replaceIdentifiers(time.toLowerCase()));
 
+  if (/^\d+$/.test(value)) {
+    const minutes = Number(value);
+    return Number.isFinite(minutes) && minutes > 0 ? minutes : Number.NaN;
+  }
+
   if (isCountExceeded(value)) {
     return Number.NaN;
   }

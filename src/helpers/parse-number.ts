@@ -7,5 +7,5 @@ export function parseNumber(value: string): number {
     return Number.NaN;
   }
 
-  return Number(numeric) * Math.pow(10, multiplier * 3);
+  return Number(numeric) * 10 ** (multiplier * 3);
 }

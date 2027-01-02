@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-field: var(--field);
+  --color-placeholder: var(--placeholder);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-xp: var(--xp);
+  --color-xp-soft: var(--xp-soft);
+}
+
+:root {
+  color-scheme: light;
+  --background: #f3f3f7;
+  --foreground: #23232a;
+  --card: #fff;
+  --primary: #60429d;
+  --primary-foreground: #fff;
+  --muted: #efedf4;
+  --muted-foreground: #565768;
+  --accent: #e8e4f1;
+  --border: #dbdce5;
+  --field: #fafafe;
+  --input: #858899;
+  --placeholder: #666a7c;
+  --disabled-foreground: #64687b;
+  --ring: #6842ad;
+  --destructive: #b02e35;
+  --gold: #875606;
+  --gold-soft: #fbf3dc;
+  --xp: #176578;
+  --xp-soft: #e4f2f7;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #21222c;
+  --foreground: #f8f8f2;
+  --card: #282a36;
+  --primary: #bd93f9;
+  --primary-foreground: #21182d;
+  --muted: #343746;
+  --muted-foreground: #b8bdd1;
+  --accent: #44475a;
+  --border: #45485d;
+  --field: #21222c;
+  --input: #7d829b;
+  --placeholder: #a8aec5;
+  --disabled-foreground: #a5a9bc;
+  --ring: #bd93f9;
+  --destructive: #ff9a9c;
+  --gold: #ffca85;
+  --gold-soft: #3e3341;
+  --xp: #8be9fd;
+  --xp-soft: #303b4e;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  [id="calculator"],
+  [id="farm"],
+  [id="leveling"],
+  [id="history"] {
+    scroll-margin-top: 4.5rem;
+  }
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.history-table th {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  padding: 8px 12px;
+  background: var(--muted);
+  white-space: nowrap;
+}
+.history-table td {
+  border-top: 1px solid var(--border);
+  padding: 8px 12px;
+  vertical-align: middle;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.history-table tbody tr:hover {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+@media (max-width: 1023px) {
+  .history-table,
+  .history-table tbody {
+    display: block;
+  }
+  .history-table thead {
+    clip-path: inset(50%);
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .history-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px 8px;
+    align-items: center;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+  }
+  .history-table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .history-table .history-date {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.8125rem;
+  }
+  .history-table .history-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .history-table .history-metric {
+    order: 1;
+    padding: 4px 0;
+  }
+  .history-table .history-metric::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    margin-bottom: 2px;
+  }
+  .history-table .history-meta {
+    order: 2;
+  }
+  .history-table .history-comment,
+  .history-table .history-meta:has(form) {
+    grid-column: 1 / -1;
+  }
+}
