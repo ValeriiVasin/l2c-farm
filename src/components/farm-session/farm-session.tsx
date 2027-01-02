@@ -2,6 +2,7 @@ import { Check, Clock3, Coins, Gauge, Pin, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SessionCalculation, SessionInput } from '../../calculations/session';
 import { timeToString } from '../../helpers/time-to-string';
+import { cn } from '../../lib/utils';
 import { AmountField } from '../amount-field';
 import { CalculatorField } from '../calculator-field';
 import { CalculatorSection } from '../calculator-section';
@@ -22,6 +23,11 @@ const durationIncrements = [
   { label: '+20м', minutes: 20 },
   { label: '+1ч', minutes: 60 },
 ];
+
+const metrics = [
+  { key: 'exp', label: 'Опыт', Icon: Sparkles, color: 'text-xp' },
+  { key: 'adena', label: 'Адена', Icon: Coins, color: 'text-gold' },
+] as const;
 
 export function FarmSession({ session, values, onChange, onClear, onPin, expanded, onToggle }: FarmSessionProps) {
   const expRef = useRef<HTMLInputElement>(null);
@@ -145,40 +151,28 @@ export function FarmSession({ session, values, onChange, onClear, onPin, expande
           <span className="text-right">За 1 час</span>
           <span className="text-right">За 24 часа</span>
         </div>
-        <div className="grid grid-cols-[minmax(4rem,0.65fr)_1fr_1fr] items-center gap-2 px-3 py-2">
-          <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
-            <Sparkles className="size-4 text-xp" /> Опыт
-          </span>
-          <span
-            className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-xp"
-            data-testid={showResults ? 'section-exp-hourly' : undefined}
+        {metrics.map(({ key, label, Icon, color }, index) => (
+          <div
+            key={key}
+            className={cn(
+              'grid grid-cols-[minmax(4rem,0.65fr)_1fr_1fr] items-center gap-2 px-3 py-2',
+              index > 0 && 'border-t border-border',
+            )}
           >
-            {showResults ? values.exp.hourly : '—'}
-          </span>
-          <span
-            className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-xp"
-            data-testid={showResults ? 'section-exp-daily' : undefined}
-          >
-            {showResults ? values.exp.daily : '—'}
-          </span>
-        </div>
-        <div className="grid grid-cols-[minmax(4rem,0.65fr)_1fr_1fr] items-center gap-2 border-t border-border px-3 py-2">
-          <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
-            <Coins className="size-4 text-gold" /> Адена
-          </span>
-          <span
-            className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-gold"
-            data-testid={showResults ? 'section-adena-hourly' : undefined}
-          >
-            {showResults ? values.adena.hourly : '—'}
-          </span>
-          <span
-            className="min-w-0 break-all text-right text-base font-semibold tabular-nums text-gold"
-            data-testid={showResults ? 'section-adena-daily' : undefined}
-          >
-            {showResults ? values.adena.daily : '—'}
-          </span>
-        </div>
+            <span className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
+              <Icon className={cn('size-4', color)} /> {label}
+            </span>
+            {(['hourly', 'daily'] as const).map((period) => (
+              <span
+                key={period}
+                className={cn('min-w-0 break-all text-right text-base font-semibold tabular-nums', color)}
+                data-testid={showResults ? `section-${key}-${period}` : undefined}
+              >
+                {showResults ? values[key][period] : '—'}
+              </span>
+            ))}
+          </div>
+        ))}
       </div>
     </CalculatorSection>
   );

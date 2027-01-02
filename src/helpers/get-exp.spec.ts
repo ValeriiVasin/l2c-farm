@@ -1,5 +1,4 @@
 import { getExp } from './get-exp';
-import { toBigInt } from './to-bigint';
 
 describe('Levels difference', () => {
   it('calculates for exact levels correctly', () => {
@@ -16,7 +15,7 @@ describe('Levels difference', () => {
 
   it('levels above 93 supported', () => {
     expect(getExp({ from: 99, to: 100 })).toBe(
-      toBigInt('8_773_017_235_217_830_000') - toBigInt('4_137_819_855_829_580_000'),
+      8_773_017_235_217_830_000n - 4_137_819_855_829_580_000n,
     );
   });
 });

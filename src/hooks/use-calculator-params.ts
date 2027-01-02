@@ -26,6 +26,8 @@ export function useCalculatorParams() {
     update: (updates: Partial<CalculatorParams>) => {
       navigate({ pathname: location.pathname, search: searchFor(updates), hash: location.hash }, { replace: true });
     },
-    sessionUrl: (session: SessionInput, target: string) => `/${searchFor(session)}#${target}`,
+    sectionUrl: (target: string) => `/${location.search}#${target}`,
+    clearTarget: () => navigate({ pathname: '/', search: location.search, hash: '' }, { replace: true }),
+    sessionUrl: ({ exp, adena, time }: SessionInput, target: string) => `/${searchFor({ exp, adena, time })}#${target}`,
   };
 }

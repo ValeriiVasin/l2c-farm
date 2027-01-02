@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { calculateSession } from '../../calculations/session';
 import { useCalculatorParams } from '../../hooks/use-calculator-params';
 import { usePinnedResults } from '../../hooks/use-pinned-results';
+import { maxLevel } from '../../helpers/get-exp';
 import { cn } from '../../lib/utils';
 import { FarmSession } from '../farm-session/farm-session';
 import { LevelingPlan } from '../leveling-plan/leveling-plan';
@@ -21,12 +23,43 @@ function readCollapsedSections(): Record<Section, boolean> {
 }
 
 export function CalculatorWorkspace() {
-  const { inputs, update, sessionUrl } = useCalculatorParams();
+  const { inputs, update, sectionUrl, clearTarget, sessionUrl } = useCalculatorParams();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const initialKey = useRef(location.key);
+  const target = location.hash.slice(1);
   const { exp, adena, time, from, to } = inputs;
   const session = { exp, adena, time };
   const values = calculateSession(session);
   const history = usePinnedResults();
   const [collapsed, setCollapsed] = useState(readCollapsedSections);
+  const lastCollapsed = useRef(collapsed);
+  const revealFarm = target === 'farm' || (target === 'leveling' && Boolean(exp || adena || time));
+  const revealLeveling = target === 'leveling';
+
+  // Input edits replace the current URL. Only entry/navigation to an anchor should reveal and scroll.
+  useLayoutEffect(() => {
+    if (navigationType === 'REPLACE' && location.key !== initialKey.current) return;
+    if (!['calculator', 'farm', 'leveling', 'history'].includes(target)) return;
+
+    setCollapsed((current) => {
+      if ((!revealFarm || !current.farm) && (!revealLeveling || !current.leveling)) return current;
+      return { farm: revealFarm ? false : current.farm, leveling: revealLeveling ? false : current.leveling };
+    });
+    const frame = requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [location.key, navigationType, target, revealFarm, revealLeveling]);
+
+  useEffect(() => {
+    if (lastCollapsed.current === collapsed) return;
+    lastCollapsed.current = collapsed;
+    try {
+      localStorage.setItem(collapsedSectionsKey, JSON.stringify(collapsed));
+    } catch {
+      /* The current session still keeps its layout. */
+    }
+  }, [collapsed]);
+
   const oneCollapsed = collapsed.farm !== collapsed.leveling;
   const desktopColumns = oneCollapsed
     ? collapsed.farm
@@ -34,20 +67,10 @@ export function CalculatorWorkspace() {
       : 'lg:grid-cols-[minmax(0,1fr)_9.5rem]'
     : 'lg:grid-cols-2';
 
-  const setSectionCollapsed = (section: Section, value: boolean) => {
-    if (collapsed[section] === value) return;
-    const next = { ...collapsed, [section]: value };
-    setCollapsed(next);
-    try {
-      localStorage.setItem(collapsedSectionsKey, JSON.stringify(next));
-    } catch {
-      /* The current session still keeps its layout. */
-    }
-  };
-
-  const showFarm = (target: Section = 'farm') => {
-    setSectionCollapsed('farm', false);
-    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
+  const toggleSection = (section: Section) => {
+    const collapse = !collapsed[section];
+    setCollapsed({ ...collapsed, [section]: collapse });
+    if (collapse && (section === 'farm' ? revealFarm : revealLeveling)) clearTarget();
   };
   const historyTarget = !collapsed.leveling && from && to ? 'leveling' : 'farm';
 
@@ -62,8 +85,8 @@ export function CalculatorWorkspace() {
             from={from}
             to={to}
             expanded={!collapsed.leveling}
-            onToggle={() => setSectionCollapsed('leveling', !collapsed.leveling)}
-            onShowFarm={() => showFarm()}
+            onToggle={() => toggleSection('leveling')}
+            farmUrl={sectionUrl('farm')}
             pace={values.exp}
             onChange={update}
             onClear={() => update({ from: '', to: '' })}
@@ -72,7 +95,7 @@ export function CalculatorWorkspace() {
             session={session}
             values={values}
             expanded={!collapsed.farm}
-            onToggle={() => setSectionCollapsed('farm', !collapsed.farm)}
+            onToggle={() => toggleSection('farm')}
             onChange={update}
             onClear={() => update({ exp: '', adena: '', time: '' })}
             onPin={() => history.pin(session)}
@@ -83,15 +106,14 @@ export function CalculatorWorkspace() {
         <PinnedResults
           items={history.items}
           storageFailed={history.storageFailed}
-          onApply={() => showFarm(historyTarget)}
           onChange={history.change}
           onRemove={history.remove}
           onClear={history.clear}
-          sessionUrl={(item) => sessionUrl({ exp: item.exp, adena: item.adena, time: item.time }, historyTarget)}
+          sessionUrl={(item) => sessionUrl(item, historyTarget)}
         />
       </div>
       <footer className="mt-4 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-        <span>Lineage 2 Legacy · Уровни 1–100</span>
+        <span>Lineage 2 Legacy · Уровни 1–{maxLevel}</span>
         <span>Данные хранятся в вашем браузере.</span>
       </footer>
     </main>

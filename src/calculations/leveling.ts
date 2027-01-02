@@ -1,5 +1,4 @@
-import { maxLevel } from '../constants/max-level';
-import { getExp } from '../helpers/get-exp';
+import { getExp, maxLevel } from '../helpers/get-exp';
 
 export interface LevelingGoal {
   from: string;

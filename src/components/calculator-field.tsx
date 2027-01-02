@@ -4,7 +4,6 @@ import { Input } from './ui/input';
 
 export interface CalculatorFieldProps extends ComponentProps<'input'> {
   label: string;
-  hint?: string;
   error?: string;
   labelIcon?: ReactNode;
   leading?: ReactNode;
@@ -14,7 +13,6 @@ export interface CalculatorFieldProps extends ComponentProps<'input'> {
 
 export function CalculatorField({
   label,
-  hint,
   error,
   id,
   labelIcon,
@@ -51,16 +49,16 @@ export function CalculatorField({
               className,
             )}
             aria-invalid={Boolean(error)}
-            aria-describedby={hint || error ? descriptionId : undefined}
+            aria-describedby={error ? descriptionId : undefined}
             {...props}
           />
           {trailing}
         </div>
         {afterControl}
       </div>
-      {(hint || error) && (
-        <p id={descriptionId} className={error ? 'text-[13px] text-destructive' : 'text-[13px] text-muted-foreground'}>
-          {error || hint}
+      {error && (
+        <p id={descriptionId} className="text-[13px] text-destructive">
+          {error}
         </p>
       )}
     </div>
